@@ -120,11 +120,11 @@ local enabled_lsp_servers = {
   golangci_lint_ls = { exe = "golangci-lint-langserver", optional = true },
 
   -- language server for lua
-  lua_ls = { exe = "lua-language-server", optional = false },
+  -- lua_ls = { exe = "lua-language-server", optional = false },
   -- emmylua_ls = { exe = "emmylua_ls", optional = true },
 
   -- python related LSP
-  pyright = { exe = "delance-langserver", optional = false },
+  pyright = { exe = "pyright-langserver", optional = false },
   -- pyrefly = { exe = "pyrefly", optional = true },
   -- ty = { exe = "ty", optional = true },
   ruff = { exe = "ruff", optional = true },

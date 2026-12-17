@@ -105,11 +105,14 @@ require("blink.cmp").setup {
   cmdline = {
     completion = {
       menu = {
-        auto_show = true,
+        auto_show = function()
+          local cmdtype = vim.fn.getcmdtype()
+          return cmdtype == "/" or cmdtype == "?"
+        end,
       },
     },
     keymap = {
-      ["<CR>"] = { "select_and_accept", "fallback" },
+      ["<CR>"] = { "accept_and_enter", "fallback" },
     },
   },
 }

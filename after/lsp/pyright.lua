@@ -21,7 +21,7 @@ local new_capability = {
 
 ---@type vim.lsp.Config
 return {
-  cmd = { "delance-langserver", "--stdio" },
+  cmd = { "pyright-langserver", "--stdio" },
   ---@type lspconfig.settings.pyright
   settings = {
     pyright = {

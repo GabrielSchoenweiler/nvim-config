@@ -73,9 +73,9 @@ vim.o.backup = true -- Create backup for files
 vim.o.backupcopy = "yes" -- Copy the original file to backupdir and overwrite it
 
 -- General tab settings
-vim.o.tabstop = 2 -- Number of visual spaces per TAB
-vim.o.softtabstop = 2 -- Number of spaces in tab when editing
-vim.o.shiftwidth = 2 -- Number of spaces to use for autoindent
+vim.o.tabstop = 4 -- Number of visual spaces per TAB
+vim.o.softtabstop = 4 -- Number of spaces in tab when editing
+vim.o.shiftwidth = 4 -- Number of spaces to use for autoindent
 vim.o.expandtab = true -- Expand tab to spaces so that tabs are spaces
 
 -- Set matching pairs of characters and highlight matching brackets
@@ -219,8 +219,8 @@ vim.o.termguicolors = true
 
 -- Set up cursor color and shape in various mode, ref:
 -- https://neovim.io/doc/user/faq/#_how-to-change-cursor-color-in-the-terminal%3f
-vim.o.guicursor =
-  "n-v:block-Cursor/lCursor,i-c-ci-ve:ver50-blinkwait50-blinkoff100-blinkon175-Cursor2/lCursor2,r-cr:hor20,o:hor20"
+-- vim.o.guicursor =
+--   "n-v:block-Cursor/lCursor,i-c-ci-ve:ver50-blinkwait50-blinkoff100-blinkon175-Cursor2/lCursor2,r-cr:hor20,o:hor20"
 
 vim.o.signcolumn = "yes:1"
 vim.o.colorcolumn = "100"
@@ -243,7 +243,7 @@ vim.o.diffopt = {
 -- https://www.reddit.com/r/neovim/comments/1myfvla/comment/najy4s3/
 vim.opt.diffopt:append("inline:char")
 
-vim.o.wrap = false -- Do not wrap
+vim.o.wrap = true -- Do wrap
 vim.o.ruler = false
 
 vim.o.showcmdloc = "statusline"

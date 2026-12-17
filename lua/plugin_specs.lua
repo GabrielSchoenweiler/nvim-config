@@ -209,6 +209,7 @@ local plugin_specs = {
   { "dchinmay2/alabaster.nvim", priority = 1000 },
   { "jpwol/thorn.nvim", priority = 1000 },
   { "https://codeberg.org/navahas/sanzo.nvim", priority = 1000 },
+  { "bluz71/vim-moonfly-colors", name = "moonfly", priority = 1000 },
 
   -- plugins to provide nerdfont icons
   {

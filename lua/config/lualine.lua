@@ -477,6 +477,7 @@ require("lualine").setup {
       },
     },
     lualine_z = {
+      "location", -- current line:column
       "progress",
       {
         virtual_env,

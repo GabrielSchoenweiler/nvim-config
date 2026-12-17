@@ -1,4 +1,5 @@
 local utils = require("utils")
+local symbol_icon = require("symbol_icon")
 
 local plugin_dir = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy")
 local lazypath = vim.fs.joinpath(plugin_dir, "lazy.nvim")
@@ -20,8 +21,13 @@ local firenvim_not_active = function()
   return not vim.g.started_by_firenvim
 end
 
-local plugin_specs = {
-  -- auto-completion engine
+--- can be `blink` or `nvim-cmp`
+local completion_engine = "blink"
+
+--- can be gitsigns or minidiff
+local git_sign_engine = "minidiff"
+
+local cmp_plugin_specs = {
   { "hrsh7th/cmp-nvim-lsp", lazy = true },
   { "hrsh7th/cmp-path", lazy = true },
   { "hrsh7th/cmp-buffer", lazy = true },
@@ -36,22 +42,60 @@ local plugin_specs = {
       require("config.nvim-cmp")
     end,
   },
-  -- {
-  --   "saghen/blink.cmp",
-  --   -- optional: provides snippets for the snippet source
-  --   dependencies = { "rafamadriz/friendly-snippets" },
-  --   -- use a release tag to download pre-built binaries
-  --   version = "1.*",
-  --   config = function()
-  --     require("config.blink-cmp")
-  --   end,
-  --   opts_extend = { "sources.default" },
-  -- },
+}
+
+local blink_plugin_specs = {
+  { "quangnguyen30192/cmp-nvim-ultisnips" },
+  {
+    "saghen/blink.compat",
+    -- use v2.* for blink.cmp v1.*
+    version = "2.*",
+    -- lazy.nvim will automatically load the plugin when it's required by blink.cmp
+    lazy = true,
+    -- make sure to set opts so that lazy.nvim calls blink.compat's setup
+    opts = {},
+  },
+  { "archie-judd/blink-cmp-words", lazy = true },
+  {
+    "saghen/blink.cmp",
+    -- optional: provides snippets for the snippet source
+    dependencies = {
+      "rafamadriz/friendly-snippets",
+    },
+    -- use a release tag to download pre-built binaries
+    version = "1.*",
+    config = function()
+      require("config.blink-cmp")
+    end,
+    opts_extend = { "sources.default" },
+  },
+}
+
+-- Show git change (change, delete, add) signs in vim sign column
+local gitsigns_specs = {
+  {
+    "lewis6991/gitsigns.nvim",
+    config = function()
+      require("config.gitsigns")
+    end,
+    event = "VeryLazy",
+    version = "*",
+  },
+}
+
+local minidiff_specs = {
+  {
+    "nvim-mini/mini.diff",
+    version = "*",
+    config = function()
+      require("config.mini_diff")
+    end,
+  },
+}
+
+local plugin_specs = {
   {
     "neovim/nvim-lspconfig",
-    config = function()
-      require("config.lsp")
-    end,
   },
   {
     "dnlhc/glance.nvim",
@@ -62,8 +106,9 @@ local plugin_specs = {
   },
   {
     "nvim-treesitter/nvim-treesitter",
-    lazy = true,
+    lazy = false,
     build = ":TSUpdate",
+    branch = "main",
     config = function()
       require("config.treesitter")
     end,
@@ -71,12 +116,29 @@ local plugin_specs = {
   {
     "nvim-treesitter/nvim-treesitter-textobjects",
     event = "VeryLazy",
-    branch = "master",
+    branch = "main",
+    init = function()
+      -- Disable entire built-in ftplugin mappings to avoid conflicts.
+      -- See https://github.com/neovim/neovim/tree/master/runtime/ftplugin for built-in ftplugins.
+      vim.g.no_plugin_maps = true
+
+      -- Or, disable per filetype (add as you like)
+      -- vim.g.no_python_maps = true
+      -- vim.g.no_ruby_maps = true
+      -- vim.g.no_rust_maps = true
+      -- vim.g.no_go_maps = true
+    end,
     config = function()
       require("config.treesitter-textobjects")
     end,
   },
-  { "machakann/vim-swap", event = "VeryLazy" },
+  {
+    "mizlan/iswap.nvim",
+    event = "VeryLazy",
+    config = function()
+      require("config.iswap")
+    end,
+  },
 
   -- Super fast buffer jump
   {
@@ -136,15 +198,17 @@ local plugin_specs = {
   { "miikanissi/modus-themes.nvim", priority = 1000 },
   { "wtfox/jellybeans.nvim", priority = 1000 },
   { "projekt0n/github-nvim-theme", name = "github-theme" },
-  { "e-ink-colorscheme/e-ink.nvim", priority = 1000 },
   { "ficcdaf/ashen.nvim", priority = 1000 },
   { "savq/melange-nvim", priority = 1000 },
   { "Skardyy/makurai-nvim", priority = 1000 },
   { "vague2k/vague.nvim", priority = 1000 },
   { "webhooked/kanso.nvim", priority = 1000 },
   { "zootedb0t/citruszest.nvim", priority = 1000 },
-  { "bluz71/vim-moonfly-colors", name = "moonfly", lazy = false, priority = 1000 },
-
+  { "ember-theme/nvim", name = "ember", priority = 1000 },
+  { "yonatanperel/lake-dweller.nvim", priority = 1000 },
+  { "dchinmay2/alabaster.nvim", priority = 1000 },
+  { "jpwol/thorn.nvim", priority = 1000 },
+  { "https://codeberg.org/navahas/sanzo.nvim", priority = 1000 },
 
   -- plugins to provide nerdfont icons
   {
@@ -160,7 +224,6 @@ local plugin_specs = {
 
   {
     "nvim-lualine/lualine.nvim",
-    event = "BufRead",
     cond = firenvim_not_active,
     config = function()
       require("config.lualine")
@@ -176,15 +239,6 @@ local plugin_specs = {
     end,
   },
 
-  -- fancy start screen
-  {
-    "nvimdev/dashboard-nvim",
-    cond = firenvim_not_active,
-    config = function()
-      require("config.dashboard-nvim")
-    end,
-  },
-
   {
     "nvim-mini/mini.indentscope",
     version = false,
@@ -194,7 +248,7 @@ local plugin_specs = {
         draw = {
           animation = mini_indent.gen_animation.none(),
         },
-        symbol = "▏",
+        symbol = symbol_icon.indent,
       }
     end,
   },
@@ -252,27 +306,15 @@ local plugin_specs = {
     submodules = false, -- not needed, submodules are required only for tests
   },
 
-  -- Only install these plugins if ctags are installed on the system
-  -- show file tags in vim window
   {
-    "liuchengxu/vista.vim",
-    init = function()
-      vim.cmd([[
-        let g:vista#renderer#icons = {
-              \ 'member': '',
-              \ }
-        " Do not echo message on command line
-        let g:vista_echo_cursor = 0
-        " Stay in current window when vista window is opened
-        let g:vista_stay_on_open = 0
-
-        nnoremap <silent> <Space>t :<C-U>Vista!!<CR>
-      ]])
+    "stevearc/aerial.nvim",
+    -- Optional dependencies
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+    },
+    config = function()
+      require("config.aerial")
     end,
-    enabled = function()
-      return utils.executable("ctags")
-    end,
-    cmd = "Vista",
   },
 
   -- Snippet engine and snippet template
@@ -295,10 +337,7 @@ local plugin_specs = {
         let g:UltiSnipsSnippetDirectories=['UltiSnips', 'my_snippets']
       ]])
     end,
-    dependencies = {
-      "honza/vim-snippets",
-    },
-    event = "InsertEnter",
+    event = "VeryLazy",
   },
 
   -- Automatic insertion and deletion of a pair of characters
@@ -388,14 +427,6 @@ local plugin_specs = {
   -- Better git log display
   { "rbong/vim-flog", cmd = { "Flog" } },
   {
-    "akinsho/git-conflict.nvim",
-    version = "*",
-    event = "VeryLazy",
-    config = function()
-      require("config.git-conflict")
-    end,
-  },
-  {
     "ruifm/gitlinker.nvim",
     event = "User InGitRepo",
     config = function()
@@ -403,19 +434,17 @@ local plugin_specs = {
     end,
   },
 
-  -- Show git change (change, delete, add) signs in vim sign column
-  {
-    "lewis6991/gitsigns.nvim",
-    config = function()
-      require("config.gitsigns")
-    end,
-    event = "BufRead",
-    version = "*",
-  },
-
   {
     "sindrets/diffview.nvim",
     cmd = { "DiffviewOpen" },
+    config = function()
+      require("config.diffview")
+    end,
+  },
+
+  {
+    "esmuellert/codediff.nvim",
+    cmd = "CodeDiff",
   },
 
   {
@@ -674,38 +703,23 @@ local plugin_specs = {
     "folke/snacks.nvim",
     priority = 1000,
     lazy = false,
-    opts = {
-      -- more beautiful vim.ui.input
-      input = {
-        enabled = true,
-        win = {
-          relative = "cursor",
-          backdrop = true,
-        },
-      },
-      -- more beautiful vim.ui.select
-      picker = { enabled = true },
-    },
+    opts = {},
+    config = function()
+      require("config.snacks")
+    end,
   },
   -- show and trim trailing whitespaces
-  { "jdhao/whitespace.nvim", event = "VeryLazy" },
+  { "nvim-zh/whitespace.nvim", event = "VeryLazy" },
 
   -- file explorer
   {
     "nvim-tree/nvim-tree.lua",
-    keys = { "<space>s" },
+    event = "VeryLazy",
     config = function()
       require("config.nvim-tree")
     end,
   },
 
-  {
-    "j-hui/fidget.nvim",
-    event = "BufRead",
-    config = function()
-      require("config.fidget-nvim")
-    end,
-  },
   {
     "folke/lazydev.nvim",
     ft = "lua", -- only load on lua files
@@ -714,26 +728,9 @@ local plugin_specs = {
         -- See the configuration section for more details
         -- Load luvit types when the `vim.uv` word is found
         { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+        { path = "nvim-lspconfig", words = { "lspconfig" } },
       },
     },
-  },
-  {
-    "CopilotC-Nvim/CopilotChat.nvim",
-    dependencies = {
-      { "zbirenbaum/copilot.lua" }, -- or github/copilot.vim
-    },
-    opts = {
-      debug = true, -- Enable debugging
-      -- See Configuration section for rest
-    },
-    cmd = { "CopilotChat" },
-  },
-  {
-    "zbirenbaum/copilot.lua",
-    cmd = "Copilot",
-    config = function()
-      require("copilot").setup {}
-    end,
   },
   {
     "smjonas/live-command.nvim",
@@ -762,18 +759,82 @@ local plugin_specs = {
     event = "BufReadPre",
     opts = { -- set to setup table
     },
+    config = function()
+      require("config.nvim-colorizer")
+    end,
   },
   {
     "stevearc/quicker.nvim",
     event = "FileType qf",
-    ---@module "quicker"
-    ---@type quicker.SetupOptions
-    opts = {},
+    config = function()
+      require("config.quicker")
+    end,
+  },
+  {
+    "nickjvandyke/opencode.nvim",
+    config = function()
+      ---@module "opencode"
+      ---@type opencode.Opts
+      vim.g.opencode_opts = {
+        -- Your configuration, if any — see `lua/opencode/config.lua`, or "goto definition" on the type or field.
+      }
+
+      -- Required for `opts.events.reload`.
+      vim.o.autoread = true
+    end,
+  },
+  {
+    "RRethy/vim-illuminate",
+    event = "VeryLazy",
+    config = function()
+      require("config.vim-illuminate")
+    end,
+  },
+  {
+    "xzbdmw/colorful-menu.nvim",
+    config = function()
+      require("config.colorful_menu")
+    end,
+  },
+  {
+    "Wansmer/treesj",
+    event = "VeryLazy",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    config = function()
+      require("config.treesj")
+    end,
+  },
+  {
+    "MunifTanjim/nui.nvim",
+    event = "VeryLazy",
+  },
+  {
+    "tadaa/vimade",
+    config = function()
+      require("config.vimade")
+    end,
   },
 }
 
+if completion_engine == "nvim-cmp" then
+  vim.list_extend(plugin_specs, cmp_plugin_specs)
+elseif completion_engine == "blink" then
+  vim.list_extend(plugin_specs, blink_plugin_specs)
+else
+  vim._log(string.format("Unknown completion engine: %s!", completion_engine), vim.log.levels.WARN)
+end
+
+if git_sign_engine == "gitsigns" then
+  vim.list_extend(plugin_specs, gitsigns_specs)
+elseif git_sign_engine == "minidiff" then
+  vim.list_extend(plugin_specs, minidiff_specs)
+else
+  vim._log(string.format("Unknown git sign engine: %s!", git_sign_engine), vim.log.levels.WARN)
+end
+
 require("lazy").setup {
   spec = plugin_specs,
+  concurrency = 5,
   ui = {
     border = "rounded",
     title = "Plugin Manager",

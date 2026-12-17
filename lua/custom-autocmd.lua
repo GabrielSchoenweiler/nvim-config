@@ -22,7 +22,7 @@ api.nvim_create_autocmd({ "TextYankPost" }, {
   pattern = "*",
   group = yank_group,
   callback = function()
-    vim.hl.on_yank { higroup = "YankColor", timeout = 300 }
+    vim.hl.hl_op { higroup = "YankColor", timeout = 300 }
   end,
 })
 
@@ -64,17 +64,7 @@ api.nvim_create_autocmd({ "FileChangedShellPost" }, {
   pattern = "*",
   group = "auto_read",
   callback = function()
-    vim.notify("File changed on disk. Buffer reloaded!", vim.log.levels.WARN, { title = "nvim-config" })
-  end,
-})
-
-api.nvim_create_autocmd({ "FocusGained", "CursorHold" }, {
-  pattern = "*",
-  group = "auto_read",
-  callback = function()
-    if fn.getcmdwintype() == "" then
-      vim.cmd("checktime")
-    end
+    vim._log("File changed on disk: buffer reloaded!", vim.log.levels.INFO)
   end,
 })
 
@@ -107,7 +97,7 @@ api.nvim_create_autocmd({ "VimEnter" }, { callback = open_nvim_tree })
 
 -- Do not use smart case in command line mode, extracted from https://vi.stackexchange.com/a/16511/15292.
 api.nvim_create_augroup("dynamic_smartcase", { clear = true })
-api.nvim_create_autocmd("CmdLineEnter", {
+api.nvim_create_autocmd("CmdlineEnter", {
   group = "dynamic_smartcase",
   pattern = ":",
   callback = function()
@@ -115,7 +105,7 @@ api.nvim_create_autocmd("CmdLineEnter", {
   end,
 })
 
-api.nvim_create_autocmd("CmdLineLeave", {
+api.nvim_create_autocmd("CmdlineLeave", {
   group = "dynamic_smartcase",
   pattern = ":",
   callback = function()
@@ -126,7 +116,12 @@ api.nvim_create_autocmd("CmdLineLeave", {
 api.nvim_create_autocmd("TermOpen", {
   group = api.nvim_create_augroup("term_start", { clear = true }),
   pattern = "*",
-  callback = function()
+  callback = function(args)
+    -- for the ansi preview buffer, insert is not possible
+    if vim.b[args.buf].ansi_preview then
+      return
+    end
+
     -- Do not use number and relative number for terminal inside nvim
     vim.wo.relativenumber = false
     vim.wo.number = false
@@ -161,24 +156,34 @@ api.nvim_create_autocmd({ "BufLeave", "FocusLost", "InsertEnter", "WinLeave" }, 
 api.nvim_create_autocmd("ColorScheme", {
   group = api.nvim_create_augroup("custom_highlight", { clear = true }),
   pattern = "*",
-  desc = "Define or overrride some highlight groups",
+  desc = "Define or override some highlight groups",
   callback = function()
     -- For yank highlight
-    vim.api.nvim_set_hl(0, "YankColor", { fg = "#34495E", bg = "#2ECC71", ctermfg = 59, ctermbg = 41 })
+    vim.api.nvim_set_hl(
+      0,
+      "YankColor",
+      { fg = "#34495E", bg = "#2ECC71", ctermfg = 59, ctermbg = 41 }
+    )
 
-    -- For cursor colors
-    vim.api.nvim_set_hl(0, "Cursor", { fg = "black", bg = "#00c918", bold = true })
-    vim.api.nvim_set_hl(0, "Cursor2", { fg = "red", bg = "red" })
+    -- For cursor colors, see option guicursor for more info
+    vim.api.nvim_set_hl(0, "Cursor", { fg = "black", bg = "#00c918", update = true })
+    vim.api.nvim_set_hl(0, "Cursor2", { fg = "None", bg = "yellow", update = true })
 
     -- For floating windows border highlight
-    vim.api.nvim_set_hl(0, "FloatBorder", { fg = "LightGreen", bg = "None", bold = true })
+    vim.api.nvim_set_hl(0, "FloatBorder", { bg = "None", fg = "LightGreen", update = true })
 
-    local hl = vim.api.nvim_get_hl(0, { name = "NormalFloat" })
     -- change the background color of floating window to None, so it blenders better
-    vim.api.nvim_set_hl(0, "NormalFloat", { fg = hl.fg, bg = "None" })
+    vim.api.nvim_set_hl(0, "NormalFloat", { bg = "None", update = true })
+
+    -- this is the highlight used by nvim-cmp for cmdline completion window border
+    vim.api.nvim_set_hl(0, "Pmenu", { bg = "None", update = true })
 
     -- highlight for matching parentheses
-    vim.api.nvim_set_hl(0, "MatchParen", { bold = true, underline = true })
+    vim.api.nvim_set_hl(0, "MatchParen", { bold = true, underline = true, update = true })
+
+    vim.api.nvim_set_hl(0, "IlluminatedWordWrite", { reverse = true, update = true })
+    vim.api.nvim_set_hl(0, "IlluminatedWordRead", { reverse = true, update = true })
+    vim.api.nvim_set_hl(0, "IlluminatedWordText", { reverse = true, update = true })
   end,
 })
 
@@ -188,7 +193,7 @@ api.nvim_create_autocmd("BufEnter", {
   desc = "Quit Nvim if we have only one window, and its filetype match our pattern",
   ---@diagnostic disable-next-line: unused-local
   callback = function(context)
-    local quit_filetypes = { "qf", "vista", "NvimTree" }
+    local quit_filetypes = { "qf", "NvimTree" }
 
     local should_quit = true
     local tabwins = api.nvim_tabpage_list_wins(0)
@@ -223,10 +228,12 @@ api.nvim_create_autocmd("BufReadPre", {
   pattern = "*",
   desc = "optimize for large file",
   callback = function(ev)
-    local file_size_limit = 524288 -- 0.5MB
-    local f = ev.file
+    local file_size_limit = 4.0 -- unit in MB
+    local fpath = ev.file
 
-    if fn.getfsize(f) > file_size_limit or fn.getfsize(f) == -2 then
+    local filesize = utils.filesize(fpath)
+
+    if filesize and filesize / (1024 * 1024) > file_size_limit then
       vim.o.eventignore = "all"
 
       -- show ruler
@@ -239,6 +246,55 @@ api.nvim_create_autocmd("BufReadPre", {
       vim.bo.swapfile = false
       vim.bo.bufhidden = "unload"
       vim.bo.undolevels = -1
+    end
+  end,
+})
+
+-- check if current file is formatted
+local ft_to_command = {
+  python = { "black", "--check" },
+  lua = { "stylua", "--check" },
+}
+
+api.nvim_create_autocmd("BufWritePost", {
+  group = api.nvim_create_augroup("format check", { clear = true }),
+  pattern = { "*" },
+  desc = "Check if file needs reformat",
+  callback = function(ev)
+    local fpath = ev.file
+    local ft = vim.api.nvim_get_option_value("filetype", { buf = ev.buf })
+
+    local cmd_partial = ft_to_command[ft]
+    local cmd = nil
+    if cmd_partial ~= nil then
+      cmd = vim.deepcopy(cmd_partial)
+      table.insert(cmd, fpath)
+    else
+      return
+    end
+
+    local exe_path = cmd[1]
+    if not utils.executable(exe_path) then
+      vim._log(string.format("%s not found!", exe_path))
+      return
+    end
+
+    vim.system(cmd, { text = true }, function(result)
+      if result.code ~= 0 then
+        vim._log("This file is not formatted!", vim.log.levels.WARN)
+      end
+    end)
+  end,
+})
+
+api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
+  group = api.nvim_create_augroup("auto_save", { clear = true }),
+  pattern = { "*" },
+  nested = true,
+  desc = "Auto save current file",
+  callback = function(ev)
+    if utils.buf_writable(ev.buf) then
+      vim.cmd([[silent! update]])
     end
   end,
 })

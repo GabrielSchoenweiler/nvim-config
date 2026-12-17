@@ -3,7 +3,18 @@ local utils = require("utils")
 
 local M = {}
 
-local use_theme = vim.cmd.colorscheme
+local use_theme = function(name)
+  local ok, err = pcall(vim.cmd.colorscheme, name)
+
+  if not ok then
+    vim.notify(
+      string.format("Failed to load colorscheme %s, err: %s", name, err),
+      vim.log.levels.WARN
+    )
+
+    vim.cmd.colorscheme("default")
+  end
+end
 
 -- Colorscheme to its directory name mapping, because colorscheme repo name is not necessarily
 -- the same as the colorscheme name itself.
@@ -55,6 +66,13 @@ M.colorscheme_conf = {
   end,
   material = function()
     vim.g.material_style = "darker"
+
+    local material = require("material")
+    material.setup {
+      custom_highlights = {
+        Pmenu = { bg = "None", fg = "LightGreen" },
+      },
+    }
     use_theme("material")
   end,
   arctic = function()
@@ -71,10 +89,6 @@ M.colorscheme_conf = {
   end,
   github = function()
     use_theme("github_dark_default")
-  end,
-  e_ink = function()
-    require("e-ink").setup()
-    use_theme("e-ink")
   end,
   ashen = function()
     use_theme("ashen")
@@ -94,14 +108,62 @@ M.colorscheme_conf = {
   citruszest = function()
     use_theme("citruszest")
   end,
+  ember = function()
+    use_theme("ember")
+  end,
+  lake_dweller = function()
+    require("lake-dweller").setup {
+      -- "lake-dweller", "pond-dweller", or "ocean-dweller"
+      variant = "lake-dweller",
+    }
+    use_theme("lake-dweller")
+  end,
+  alabaster = function()
+    use_theme("alabaster")
+  end,
+  thorn = function()
+    use_theme("thorn")
+  end,
+  sanzo = function()
+    use_theme("sanzo")
+  end,
 }
 
 --- Use a random colorscheme from the pre-defined list of colorschemes.
 M.rand_colorscheme = function()
-  local colorscheme = utils.rand_element(vim.tbl_keys(M.colorscheme_conf))
+  local colorscheme_names = vim.tbl_keys(M.colorscheme_conf)
+  local colorscheme = utils.rand_element(colorscheme_names)
 
   -- Load the colorscheme and its settings
-  M.colorscheme_conf[colorscheme]()
+
+  local color_scheme_loader = M.colorscheme_conf[colorscheme]
+
+  color_scheme_loader()
+
+  return colorscheme
 end
+
+M.rand_colorscheme()
+
+-- enable the experiment UI
+require("vim._core.ui2").enable {
+  enable = true,
+  msg = { -- Options related to the message module.
+    -- the keys in targets option are ui-message triggers or kind, trigger takes precedence
+    targets = {
+      empty = "msg",
+      progress = "msg",
+    },
+    dialog = { -- Options related to dialog window.
+      height = 0.3, -- Maximum height.
+    },
+    msg = { -- Options related to msg window.
+      height = 0.3, -- Maximum height.
+    },
+    pager = { -- Options related to message window.
+      height = 0.3, -- Maximum height.
+    },
+  },
+}
 
 return M

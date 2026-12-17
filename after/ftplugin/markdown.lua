@@ -14,7 +14,7 @@ local function add_reference_at_end(label, url, title)
 
     local has_ref_section = false
     for _, line in ipairs(buffer_lines) do
-      if line:match("^%s*<!%-%-.*[Rr]eferences.*%-%->[%s]*$") then
+      if line:match("^%s*<!%-%-.*Reference.*%-%->[%s]*$") then
         has_ref_section = true
         break
       end
@@ -26,7 +26,7 @@ local function add_reference_at_end(label, url, title)
       if #lines_to_add == 0 then
         table.insert(lines_to_add, "")
       end
-      table.insert(lines_to_add, "<!-- References -->")
+      table.insert(lines_to_add, "<!-- Reference links -->")
     end
 
     table.insert(lines_to_add, ref_def)
@@ -81,7 +81,7 @@ vim.api.nvim_buf_create_user_command(0, "AddRef", function(opts)
   local args = vim.split(opts.args, " ", { trimempty = true })
 
   if #args < 2 then
-    vim.print("Usage: :AddRef <label> <url>")
+    vim._log("Usage: :AddRef <label> <url>", vim.log.levels.WARN)
     return
   end
 
@@ -93,7 +93,7 @@ end, {
   desc = "Add reference link at buffer end",
   nargs = "+",
   complete = function(arg_lead, cmdline, curpos)
-    vim.print(string.format("arg_lead: '%s', cmdline: '%s', curpos: %d", arg_lead, cmdline, curpos))
+    -- vim._log(string.format("arg_lead: '%s', cmdline: '%s', curpos: %d", arg_lead, cmdline, curpos), vim.log.levels.DEBUG)
 
     -- only complete the first argument
     if count_consecutive_spaces(cmdline) > 1 then
